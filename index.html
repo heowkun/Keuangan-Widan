@@ -516,7 +516,7 @@
         const STORAGE_PREFIX = 'widan_budget_v1_';
         const SHEETS_URL_KEY = 'widan_sheets_webapp_url_v1';
         const SHEETS_AUTO_KEY = 'widan_sheets_auto_sync_v1';
-        const DEFAULT_SHEETS_WEBAPP_URL = '';
+        const DEFAULT_SHEETS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyjnVQ5nQUkAwPdqgTjzlioHZDq71055Ovlhd2rrpGihQDSRV0whjvUnlbSAokgenl3/exec';
 
         let sheetsSyncTimer = null;
 
@@ -1120,6 +1120,9 @@
             if (sheetsUrlInput) {
                 const savedUrl = localStorage.getItem(SHEETS_URL_KEY) || DEFAULT_SHEETS_WEBAPP_URL;
                 sheetsUrlInput.value = savedUrl;
+                if (savedUrl) {
+                    setSheetsStatus('URL Sheets aktif', 'ok');
+                }
                 sheetsUrlInput.addEventListener('change', () => {
                     localStorage.setItem(SHEETS_URL_KEY, sheetsUrlInput.value.trim());
                     if (sheetsUrlInput.value.trim()) {
