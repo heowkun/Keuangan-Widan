@@ -736,22 +736,51 @@
                     const topRow = document.createElement('div');
                     topRow.className = 'flex items-center justify-between gap-2';
 
-                    const labelWrap = document.createElement('div');
-                    labelWrap.className = 'flex items-center gap-2 min-w-0';
-                    labelWrap.innerHTML = `<span class="text-xs sm:text-sm font-semibold text-slate-700 truncate">${field.label}</span>`;
+                   const labelWrap = document.createElement('div');
+                    labelWrap.className = 'flex items-center gap-1.5 min-w-0';
 
-                    if (field.custom) {
-                        const delBtn = document.createElement('button');
-                        delBtn.type = 'button';
-                        delBtn.className = 'text-[11px] font-semibold text-rose-600 hover:text-rose-700 px-1.5 py-0.5 rounded bg-rose-50 cursor-pointer shrink-0';
-                        delBtn.textContent = 'Hapus';
-                        delBtn.addEventListener('click', () => {
-                            appState.categories[catIdx].fields.splice(fieldIdx, 1);
-                            saveCurrentState();
-                            renderAll();
-                            showToast('Pos dihapus');
-                        });
-                        labelWrap.appendChild(delBtn);
+                    const titleSpan = document.createElement('span');
+                    titleSpan.className = 'text-xs sm:text-sm font-semibold text-slate-700 truncate';
+                    titleSpan.textContent = field.label;
+
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'text-[11px] font-semibold text-blue-600 hover:text-blue-700 px-1.5 py-0.5 rounded bg-blue-50 cursor-pointer shrink-0';
+                    editBtn.textContent = 'Edit';
+                    editBtn.title = 'Ganti nama pos';
+                    editBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const nextName = prompt('Ganti nama pos pengeluaran:', field.label);
+                        if (nextName === null) return;
+                        const trimmed = nextName.trim();
+                        if (!trimmed) {
+                            showToast('Nama pos tidak boleh kosong');
+                            return;
+                        }
+                        field.label = trimmed;
+                        saveCurrentState();
+                        renderAll();
+                        showToast('Nama pos diperbarui');
+                    });
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'text-[11px] font-semibold text-rose-600 hover:text-rose-700 px-1.5 py-0.5 rounded bg-rose-50 cursor-pointer shrink-0';
+                    delBtn.textContent = 'Hapus';
+                    delBtn.title = 'Hapus pos ini';
+                    delBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const ok = confirm(`Hapus pos "${field.label}"?`);
+                        if (!ok) return;
+                        appState.categories[catIdx].fields.splice(fieldIdx, 1);
+                        saveCurrentState();
+                        renderAll();
+                        showToast(`"${field.label}" dihapus`);
+                    });
+
+                    labelWrap.appendChild(titleSpan);
+                    labelWrap.appendChild(editBtn);
+                    labelWrap.appendChild(delBtn);
                     }
 
                     const inputWrap = document.createElement('div');
