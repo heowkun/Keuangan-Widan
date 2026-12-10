@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perencana Keuangan Bulanan - Mas Widan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom Range Slider Styling */
+        input[type="range"].custom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--slider-color, #1a73e8);
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input[type="range"].custom-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+        }
+
+        input[type="range"].custom-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--slider-color, #1a73e8);
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        /* Hide number input arrows */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Smooth transitions */
+        .accordion-content {
+            transition: all 0.25s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-16">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
+                    MW
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Perencana Keuangan Bulanan - Mas Widan</h1>
+                    <p class="text-xs text-slate-500">Simulasi arus kas, tabungan beku, & alokasi kantong gajian</p>
+                </div>
+            </div>
+
+            <!-- Month Selector & Actions -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative">
+                    <select id="month-selector" aria-label="Pilih Bulan Anggaran" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl px-3 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                        <option value="2026-12">Desember 2026</option>
+                        <option value="2027-01" selected>Januari 2027</option>
+                        <option value="2027-02">Februari 2027</option>
+                        <option value="2027-03">Maret 2027</option>
+                        <option value="2027-04">April 2027</option>
+                        <option value="2027-05">Mei 2027</option>
+                        <option value="2027-06">Juni 2027</option>
+                        <option value="2027-07">Juli 2027</option>
+                        <option value="2027-08">Agustus 2027</option>
+                        <option value="2027-09">September 2027</option>
+                        <option value="2027-10">Oktober 2027</option>
+                        <option value="2027-11">November 2027</option>
+                        <option value="2027-12">Desember 2027</option>
+                    </select>
+                </div>
+
+                <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-xs transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                    <span>Export CSV</span>
+                </button>
+
+                <button id="btn-reset" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition cursor-pointer" title="Reset bulan ini ke angka default">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 1018.36 5.64L20 7M4 17l1.64 1.36"/></svg>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+        <!-- HERO SECTION: Pemasukan & Ringkasan Real-Time -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Column: Pemasukan & Tabungan Beku Input -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div>
+                        <label for="income-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            Gaji / Pemasukan Bulanan
+                        </label>
+                        <div class="relative flex items-center">
+                            <span class="absolute left-3.5 text-slate-500 font-bold text-base">Rp</span>
+                            <input type="text" id="income-input" inputmode="numeric" value="3.300.000"
+                                class="w-full pl-11 pr-4 py-3 text-xl sm:text-2xl font-extrabold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        </div>
+                        <!-- Quick Add Buttons -->
+                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                            <span class="text-xs text-slate-500 font-medium">Bonus gaji:</span>
+                            <button type="button" data-add-income="100000" class="quick-income-btn px-2.5 py-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg border border-blue-200 transition cursor-pointer">+100rb</button>
+                            <button type="button" data-add-income="250000" class="quick-income-btn px-2.5 py-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg border border-blue-200 transition cursor-pointer">+250rb</button>
+                            <button type="button" data-add-income="500000" class="quick-income-btn px-2.5 py-1.5 text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg border border-blue-200 transition cursor-pointer">+500rb</button>
+                            <button type="button" id="btn-base-income" class="px-2.5 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition cursor-pointer">Pokok 3,3jt</button>
+                        </div>
+                    </div>
+
+                    <!-- Tabungan Beku Control -->
+                    <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 block">Alokasi Tabungan Beku</span>
+                                <span class="text-[11px] text-slate-500">Langsung kunci di SeaBank saat gajian</span>
+                            </div>
+                            <div class="relative w-36">
+                                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-indigo-700">Rp</span>
+                                <input type="text" id="frozen-input" inputmode="numeric" value="350.000"
+                                    class="w-full pl-8 pr-2.5 py-1.5 text-right text-sm font-bold text-indigo-900 bg-white border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <input type="range" id="frozen-slider" min="0" max="1500000" step="25000" value="350000"
+                            class="custom-slider" style="--slider-color: #4f46e5;">
+                    </div>
+                </div>
+
+                <!-- Right Column: 4 Key Summary Metrics -->
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- Metric 1: Total Pengeluaran & Pos Rutin -->
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500">Total Pengeluaran & Pos Rutin</span>
+                            <span id="expense-ratio-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">79.4%</span>
+                        </div>
+                        <div class="mt-2">
+                            <div id="summary-total-expense" class="text-xl sm:text-2xl font-extrabold text-slate-900">Rp2.620.000</div>
+                            <p class="text-xs text-slate-500 mt-0.5">Keluarga, kucing, motor, pod, kuota, sosial</p>
+                        </div>
+                    </div>
+
+                    <!-- Metric 2: Surplus Awal -->
+                    <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-200/80 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-blue-800">Surplus Awal (Gaji - Pos Rutin)</span>
+                            <span id="surplus-ratio-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">20.6%</span>
+                        </div>
+                        <div class="mt-2">
+                            <div id="summary-initial-surplus" class="text-xl sm:text-2xl font-extrabold text-blue-700">Rp680.000</div>
+                            <p class="text-xs text-blue-700/80 mt-0.5">Sebelum tabungan beku & makan harian</p>
+                        </div>
+                    </div>
+
+                    <!-- Metric 3: Sisa Uang Makan Harian (Highlighted) -->
+                    <div id="meal-card" class="sm:col-span-2 p-4 sm:p-5 rounded-xl border-2 transition-colors bg-amber-50/70 border-amber-300">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Sisa Uang Makan & Harian</span>
+                                    <span id="meal-status-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900">Ketat Terkendali</span>
+                                </div>
+                                <div class="flex items-baseline gap-3 mt-1.5">
+                                    <span id="summary-meal-budget" class="text-2xl sm:text-3xl font-extrabold text-slate-900">Rp330.000</span>
+                                    <span class="text-sm font-semibold text-slate-600">/ bulan</span>
+                                </div>
+                            </div>
+                            <div class="sm:text-right bg-white/80 px-3.5 py-2 rounded-xl border border-black/5">
+                                <span class="text-[11px] font-medium text-slate-500 block">Estimasi Rata-Rata (30 Hari)</span>
+                                <span id="summary-daily-meal" class="text-lg sm:text-xl font-extrabold text-slate-900">Rp11.000 <span class="text-xs font-normal text-slate-500">/ hari</span></span>
+                            </div>
+                        </div>
+                        <p id="meal-advice-text" class="text-xs text-slate-600 mt-2.5">
+                            Tips: Jika kasih orang tua Rp800.000 atau ada bonus gaji di atas Rp3,3 juta, porsi makan harian otomatis lebih lega.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAIN WORKSPACE: Sliders (Left) & Chart + Payday Checklist (Right) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN (7 cols): Interactive Category Accordions & Sliders -->
+            <div class="lg:col-span-7 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Rincian Pos Pengeluaran</h2>
+                    <button type="button" id="btn-open-add-modal" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl border border-blue-200 transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                        <span>Tambah Pos</span>
+                    </button>
+                </div>
+
+                <!-- Categories Container -->
+                <div id="categories-container" class="space-y-4">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN (5 cols): Donut Chart Breakdown & Payday Pocket Checklist -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- 1. Visualisasi Distribusi Anggaran (Donut Chart) -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <h2 class="text-base font-bold text-slate-900 mb-1">Distribusi Gaji Bulanan</h2>
+                    <p class="text-xs text-slate-500 mb-4">Proporsi real-time dari total pemasukan Anda</p>
+
+                    <div class="flex flex-col sm:flex-row lg:flex-col items-center gap-5">
+                        <!-- SVG Donut Chart -->
+                        <div class="relative w-48 h-48 shrink-0">
+                            <svg id="donut-chart-svg" viewBox="0 0 200 200" class="w-full h-full -rotate-90">
+                                <!-- Background track -->
+                                <circle cx="100" cy="100" r="74" fill="transparent" stroke="#f1f5f9" stroke-width="26"></circle>
+                                <!-- Segments injected via JS -->
+                                <g id="donut-segments"></g>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Gaji</span>
+                                <span id="donut-center-total" class="text-sm font-extrabold text-slate-900 mt-0.5">Rp3,30 jt</span>
+                            </div>
+                        </div>
+
+                        <!-- Legend -->
+                        <div id="donut-legend" class="w-full space-y-2.5">
+                            <!-- Rendered via JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. Checklist Hari Gajian & Pembagian Kantong -->
+                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Checklist Hari Gajian</h2>
+                            <p class="text-xs text-slate-500">Panduan pecah kantong biar tidak bocor di tengah bulan</p>
+                        </div>
+                        <span id="checklist-progress" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0/4 Selesai</span>
+                    </div>
+
+                    <!-- Highlight Pocket Cards -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                            <div class="flex items-center gap-1.5 text-amber-800 font-bold text-xs">
+                                <span>💵 Tarik Tunai ATM</span>
+                            </div>
+                            <div id="pocket-cash-total" class="text-lg font-extrabold text-amber-950 mt-1">Rp370.000</div>
+                            <p id="pocket-cash-desc" class="text-[11px] text-amber-800/90 mt-0.5 leading-snug">Bensin + Parkir + Hang Out</p>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">
+                            <div class="flex items-center gap-1.5 text-sky-800 font-bold text-xs">
+                                <span>🏦 Kunci di SeaBank</span>
+                            </div>
+                            <div id="pocket-seabank-total" class="text-lg font-extrabold text-sky-950 mt-1">Rp500.000</div>
+                            <p id="pocket-seabank-desc" class="text-[11px] text-sky-800/90 mt-0.5 leading-snug">Tab. Beku + Servis + Pajak</p>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Checklist Items -->
+                    <div id="checklist-items" class="space-y-2.5 pt-1">
+                        <!-- Rendered via JS -->
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Tambah Pos Pengeluaran Baru -->
+    <div id="add-item-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Tambah Pos Pengeluaran Baru</h3>
+                <button type="button" id="btn-close-modal" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="add-item-form" class="space-y-3.5">
+                <div>
+                    <label for="new-item-category" class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                    <select id="new-item-category" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="keluarga_kucing">Keluarga, Rumah & Kucing</option>
+                        <option value="kendaraan_rutin">Motor, Pod & Komunikasi</option>
+                        <option value="sosial">Sosialisasi</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="new-item-label" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pos Pengeluaran</label>
+                    <input type="text" id="new-item-label" required placeholder="Contoh: Modal PO Mie Saras"
+                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="new-item-value" class="block text-xs font-semibold text-slate-700 mb-1">Nominal Awal (Rp)</label>
+                        <input type="number" id="new-item-value" required min="0" step="5000" value="100000"
+                            class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="new-item-pocket" class="block text-xs font-semibold text-slate-700 mb-1">Kantong Dana</label>
+                        <select id="new-item-pocket" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="spay">ShopeePay / Transfer</option>
+                            <option value="cash">Tunai (Cash)</option>
+                            <option value="seabank">Tabung SeaBank</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="btn-cancel-modal" class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-xs transition cursor-pointer">Simpan Pos</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. DEFAULT DATA CONFIGURATION (Mas Widan's Budget Blueprint)
+        // =========================================================================
+        const STORAGE_PREFIX = 'widan_budget_v1_';
+
+        function getDefaultState() {
+            return {
+                income: 3300000,
+                frozenSavings: 350000,
+                categories: [
+                    {
+                        key: 'keluarga_kucing',
+                        label: 'Keluarga, Rumah & Kucing',
+                        color: '#1a73e8',
+                        open: true,
+                        fields: [
+                            { key: 'ortu', label: 'Kasih Orang Tua', value: 1000000, min: 0, max: 2000000, step: 50000, pocket: 'spay', custom: false },
+                            { key: 'kucing', label: 'Kebutuhan Kucing', value: 500000, min: 0, max: 1500000, step: 25000, pocket: 'spay', custom: false },
+                            { key: 'rumah', label: 'Belanja Kebutuhan Rumah', value: 300000, min: 0, max: 1000000, step: 25000, pocket: 'spay', custom: false }
+                        ]
+                    },
+                    {
+                        key: 'kendaraan_rutin',
+                        label: 'Motor, Pod & Komunikasi',
+                        color: '#0d9488',
+                        open: true,
+                        fields: [
+                            { key: 'bensin', label: 'Bensin - Tunai', value: 200000, min: 0, max: 600000, step: 25000, pocket: 'cash', custom: false },
+                            { key: 'servis', label: 'Servis Rutin - Tabung SeaBank', value: 100000, min: 0, max: 400000, step: 25000, pocket: 'seabank', custom: false },
+                            { key: 'pajak_motor', label: 'Cicilan Pajak Motor - Tabung SeaBank', value: 50000, min: 0, max: 250000, step: 10000, pocket: 'seabank', custom: false },
+                            { key: 'parkir', label: 'Parkir - Tunai', value: 70000, min: 0, max: 250000, step: 10000, pocket: 'cash', custom: false },
+                            { key: 'pod', label: 'Kebutuhan Pod', value: 200000, min: 0, max: 500000, step: 25000, pocket: 'spay', custom: false },
+                            { key: 'kuota', label: 'Kuota Internet', value: 100000, min: 0, max: 350000, step: 25000, pocket: 'spay', custom: false }
+                        ]
+                    },
+                    {
+                        key: 'sosial',
+                        label: 'Sosialisasi',
+                        color: '#d97706',
+                        open: true,
+                        fields: [
+                            { key: 'hangout', label: 'Ngopi / Hang Out', value: 100000, min: 0, max: 500000, step: 25000, pocket: 'cash', custom: false }
+                        ]
+                    }
+                ],
+                checklist: {
+                    cash_withdraw: false,
+                    seabank_lock: false,
+                    family_pet: false,
+                    spay_daily: false
+                }
+            };
+        }
+
+        let currentMonth = '2027-01';
+        let appState = getDefaultState();
+
+        // =========================================================================
+        // 2. FORMATTING & UTILITY HELPERS
+        // =========================================================================
+        function formatRupiah(amount) {
+            const isNeg = amount < 0;
+            const absVal = Math.round(Math.abs(amount));
+            const formatted = absVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return (isNeg ? '-Rp' : 'Rp') + formatted;
+        }
+
+        function formatNumberDots(amount) {
+            const absVal = Math.max(0, Math.round(amount));
+            return absVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function parseRupiahInput(str) {
+            const digits = String(str).replace(/[^\d]/g, '');
+            return digits ? parseInt(digits, 10) : 0;
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg transition-opacity duration-300';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 2200);
+        }
+
+        // =========================================================================
+        // 3. LOCAL STORAGE PERSISTENCE
+        // =========================================================================
+        function loadMonthState(monthKey) {
+            currentMonth = monthKey;
+            try {
+                const raw = localStorage.getItem(STORAGE_PREFIX + monthKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    // Merge with defaults safely
+                    const def = getDefaultState();
+                    appState = {
+                        income: typeof parsed.income === 'number' ? parsed.income : def.income,
+                        frozenSavings: typeof parsed.frozenSavings === 'number' ? parsed.frozenSavings : def.frozenSavings,
+                        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : def.categories,
+                        checklist: Object.assign({}, def.checklist, parsed.checklist || {})
+                    };
+                } else {
+                    appState = getDefaultState();
+                }
+            } catch (e) {
+                console.error('Gagal membaca localStorage:', e);
+                appState = getDefaultState();
+            }
+            renderAll();
+        }
+
+        function saveCurrentState() {
+            try {
+                localStorage.setItem(STORAGE_PREFIX + currentMonth, JSON.stringify(appState));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        // =========================================================================
+        // 4. CALCULATIONS ENGINE
+        // =========================================================================
+        function calculateMetrics() {
+            let totalExpenses = 0;
+            let cashTotal = 0;
+            let seabankExpenseTotal = 0;
+            let spayTransferTotal = 0;
+
+            const categoryTotals = appState.categories.map(cat => {
+                let catSum = 0;
+                cat.fields.forEach(field => {
+                    const val = Number(field.value) || 0;
+                    catSum += val;
+                    totalExpenses += val;
+                    if (field.pocket === 'cash') cashTotal += val;
+                    else if (field.pocket === 'seabank') seabankExpenseTotal += val;
+                    else spayTransferTotal += val;
+                });
+                return {
+                    key: cat.key,
+                    label: cat.label,
+                    color: cat.color,
+                    total: catSum
+                };
+            });
+
+            const income = Number(appState.income) || 0;
+            const frozenSavings = Number(appState.frozenSavings) || 0;
+            const initialSurplus = income - totalExpenses;
+            const mealBudget = initialSurplus - frozenSavings;
+            const dailyMeal = Math.round(mealBudget / 30);
+
+            const expenseRatio = income > 0 ? (totalExpenses / income) * 100 : 0;
+            const surplusRatio = income > 0 ? (initialSurplus / income) * 100 : 0;
+
+            const totalSeabankLock = frozenSavings + seabankExpenseTotal;
+
+            return {
+                income,
+                totalExpenses,
+                initialSurplus,
+                frozenSavings,
+                mealBudget,
+                dailyMeal,
+                expenseRatio,
+                surplusRatio,
+                categoryTotals,
+                cashTotal,
+                seabankExpenseTotal,
+                totalSeabankLock,
+                spayTransferTotal
+            };
+        }
+
+        // =========================================================================
+        // 5. RENDERING FUNCTIONS
+        // =========================================================================
+        function renderAll() {
+            // Sync Income & Frozen Inputs
+            document.getElementById('income-input').value = formatNumberDots(appState.income);
+            document.getElementById('frozen-input').value = formatNumberDots(appState.frozenSavings);
+            const frozenSlider = document.getElementById('frozen-slider');
+            if (appState.frozenSavings > Number(frozenSlider.max)) {
+                frozenSlider.max = appState.frozenSavings;
+            }
+            frozenSlider.value = appState.frozenSavings;
+
+            renderCategories();
+            updateCalculatedUI();
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categories-container');
+            container.innerHTML = '';
+
+            appState.categories.forEach((cat, catIdx) => {
+                const catSubtotal = cat.fields.reduce((acc, f) => acc + (Number(f.value) || 0), 0);
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden';
+
+                // Accordion Header
+                const header = document.createElement('button');
+                header.type = 'button';
+                header.className = 'w-full px-4 sm:px-5 py-4 flex items-center justify-between bg-white hover:bg-slate-50/80 transition cursor-pointer text-left';
+                header.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+                        <span class="font-bold text-sm sm:text-base text-slate-900 truncate">${cat.label}</span>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span id="cat-subtotal-${cat.key}" class="text-sm sm:text-base font-extrabold text-slate-800">${formatRupiah(catSubtotal)}</span>
+                        <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 ${cat.open ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                `;
+
+                header.addEventListener('click', () => {
+                    appState.categories[catIdx].open = !appState.categories[catIdx].open;
+                    saveCurrentState();
+                    renderCategories();
+                });
+
+                card.appendChild(header);
+
+                // Accordion Body
+                if (cat.open) {
+                    const body = document.createElement('div');
+                    body.className = 'px-4 sm:px-5 pb-5 pt-2 border-t border-slate-100 space-y-4';
+
+                    cat.fields.forEach((field, fieldIdx) => {
+                        const pocketBadge = field.pocket === 'cash'
+                            ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">Tunai</span>'
+                            : field.pocket === 'seabank'
+                            ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-800">SeaBank</span>'
+                            : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-orange-100 text-orange-800">SPay / Transfer</span>';
+
+                        const row = document.createElement('div');
+                        row.className = 'space-y-2 pt-1';
+
+                        row.innerHTML = `
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-wrap min-w-0">
+                                    <label for="input-${cat.key}-${field.key}" class="text-xs sm:text-sm font-semibold text-slate-700">${field.label}</label>
+                                    ${pocketBadge}
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <div class="relative w-32 sm:w-36">
+                                        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">Rp</span>
+                                        <input type="text" id="input-${cat.key}-${field.key}" inputmode="numeric"
+                                            value="${formatNumberDots(field.value)}"
+                                            class="w-full pl-8 pr-2.5 py-1.5 text-right text-xs sm:text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                                    </div>
+                                    ${field.custom ? `
+                                        <button type="button" data-del-cat="${catIdx}" data-del-field="${fieldIdx}" title="Hapus pos ini"
+                                            class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <input type="range" id="slider-${cat.key}-${field.key}"
+                                    min="${field.min}" max="${Math.max(field.max, field.value)}" step="${field.step}" value="${field.value}"
+                                    class="custom-slider" style="--slider-color: ${cat.color};">
+                            </div>
+                        `;
+
+                        body.appendChild(row);
+
+                        // Bind events for slider & numeric input
+                        const sliderEl = row.querySelector(`#slider-${cat.key}-${field.key}`);
+                        const textEl = row.querySelector(`#input-${cat.key}-${field.key}`);
+
+                        sliderEl.addEventListener('input', (e) => {
+                            const newVal = Number(e.target.value);
+                            appState.categories[catIdx].fields[fieldIdx].value = newVal;
+                            textEl.value = formatNumberDots(newVal);
+                            updateCategorySubtotalDisplay(catIdx);
+                            updateCalculatedUI();
+                            saveCurrentState();
+                        });
+
+                        textEl.addEventListener('input', (e) => {
+                            const newVal = parseRupiahInput(e.target.value);
+                            appState.categories[catIdx].fields[fieldIdx].value = newVal;
+                            if (newVal > Number(sliderEl.max)) {
+                                sliderEl.max = newVal;
+                            }
+                            sliderEl.value = newVal;
+                            updateCategorySubtotalDisplay(catIdx);
+                            updateCalculatedUI();
+                            saveCurrentState();
+                        });
+
+                        textEl.addEventListener('blur', (e) => {
+                            e.target.value = formatNumberDots(appState.categories[catIdx].fields[fieldIdx].value);
+                        });
+
+                        // Delete custom field button
+                        const delBtn = row.querySelector('[data-del-field]');
+                        if (delBtn) {
+                            delBtn.addEventListener('click', () => {
+                                appState.categories[catIdx].fields.splice(fieldIdx, 1);
+                                saveCurrentState();
+                                renderCategories();
+                                updateCalculatedUI();
+                                showToast('Pos pengeluaran dihapus');
+                            });
+                        }
+                    });
+
+                    card.appendChild(body);
+                }
+
+                container.appendChild(card);
+            });
+        }
+
+        function updateCategorySubtotalDisplay(catIdx) {
+            const cat = appState.categories[catIdx];
+            const sum = cat.fields.reduce((acc, f) => acc + (Number(f.value) || 0), 0);
+            const el = document.getElementById(`cat-subtotal-${cat.key}`);
+            if (el) el.textContent = formatRupiah(sum);
+        }
+
+        function updateCalculatedUI() {
+            const m = calculateMetrics();
+
+            // 1. Hero Summary Cards
+            document.getElementById('summary-total-expense').textContent = formatRupiah(m.totalExpenses);
+            document.getElementById('expense-ratio-badge').textContent = `${m.expenseRatio.toFixed(1)}%`;
+
+            const surplusEl = document.getElementById('summary-initial-surplus');
+            surplusEl.textContent = formatRupiah(m.initialSurplus);
+            surplusEl.className = `text-xl sm:text-2xl font-extrabold ${m.initialSurplus >= 0 ? 'text-blue-700' : 'text-rose-600'}`;
+            document.getElementById('surplus-ratio-badge').textContent = `${m.surplusRatio.toFixed(1)}%`;
+
+            // 2. Meal Budget Status & Color Indicator
+            const mealCard = document.getElementById('meal-card');
+            const mealBadge = document.getElementById('meal-status-badge');
+            const mealBudgetEl = document.getElementById('summary-meal-budget');
+            const dailyMealEl = document.getElementById('summary-daily-meal');
+            const mealAdviceEl = document.getElementById('meal-advice-text');
+
+            mealBudgetEl.textContent = formatRupiah(m.mealBudget);
+            dailyMealEl.innerHTML = `${formatRupiah(m.dailyMeal)} <span class="text-xs font-normal text-slate-500">/ hari</span>`;
+
+            if (m.mealBudget < 0) {
+                mealCard.className = 'sm:col-span-2 p-4 sm:p-5 rounded-xl border-2 transition-colors bg-rose-50 border-rose-300';
+                mealBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-200 text-rose-900';
+                mealBadge.textContent = 'Defisit! Perlu Penyesuaian';
+                mealAdviceEl.textContent = 'Peringatan: Total pos rutin + tabungan beku melebihi pemasukan. Kurangi pos fleksibel atau sesuaikan tabungan beku sementara.';
+            } else if (m.dailyMeal < 15000) {
+                mealCard.className = 'sm:col-span-2 p-4 sm:p-5 rounded-xl border-2 transition-colors bg-amber-50/80 border-amber-300';
+                mealBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900';
+                mealBadge.textContent = 'Ketat Terkendali';
+                mealAdviceEl.textContent = 'Tips: Jatah makan di bawah Rp15rb/hari. Andalkan masak/bekal dari rumah, atau gunakan selisih gaji di atas Rp3,3 jt sebagai tambahan.';
+            } else if (m.dailyMeal < 25000) {
+                mealCard.className = 'sm:col-span-2 p-4 sm:p-5 rounded-xl border-2 transition-colors bg-emerald-50/70 border-emerald-300';
+                mealBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900';
+                mealBadge.textContent = 'Aman & Realistis';
+                mealAdviceEl.textContent = 'Mantap! Porsi makan harian sudah cukup realistis untuk ritme kerja harian tanpa mengganggu tabungan beku.';
+            } else {
+                mealCard.className = 'sm:col-span-2 p-4 sm:p-5 rounded-xl border-2 transition-colors bg-teal-50/80 border-teal-300';
+                mealBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-200 text-teal-900';
+                mealBadge.textContent = 'Sangat Lega';
+                mealAdviceEl.textContent = 'Ruang napas sangat longgar! Sebagian sisa makan yang tidak terpakai bisa diputar untuk modal PO Mie Saras atau tambah dana darurat.';
+            }
+
+            // 3. Render Donut Chart & Legend
+            renderDonutChart(m);
+
+            // 4. Render Payday Checklist & Pocket Totals
+            renderPaydayChecklist(m);
+        }
+
+        function renderDonutChart(m) {
+            const segmentsGroup = document.getElementById('donut-segments');
+            const legendContainer = document.getElementById('donut-legend');
+            const centerTotalEl = document.getElementById('donut-center-total');
+
+            // Format compact center label
+            if (m.income >= 1000000) {
+                centerTotalEl.textContent = `Rp${(m.income / 1000000).toFixed(2).replace('.', ',')} jt`;
+            } else {
+                centerTotalEl.textContent = formatRupiah(m.income);
+            }
+
+            const slices = [
+                ...m.categoryTotals.map(c => ({
+                    label: c.label,
+                    value: Math.max(0, c.total),
+                    color: c.color
+                })),
+                {
+                    label: 'Tabungan Beku (SeaBank)',
+                    value: Math.max(0, m.frozenSavings),
+                    color: '#4f46e5'
+                },
+                {
+                    label: 'Sisa Makan & Harian',
+                    value: Math.max(0, m.mealBudget),
+                    color: '#10b981'
+                }
+            ];
+
+            const totalSliceValue = slices.reduce((sum, s) => sum + s.value, 0);
+            const radius = 74;
+            const circumference = 2 * Math.PI * radius;
+
+            segmentsGroup.innerHTML = '';
+            legendContainer.innerHTML = '';
+
+            let cumulativePercent = 0;
+
+            slices.forEach(slice => {
+                const pct = totalSliceValue > 0 ? (slice.value / totalSliceValue) : 0;
+                const displayPct = m.income > 0 ? ((slice.value / m.income) * 100).toFixed(1) : '0.0';
+
+                if (pct > 0) {
+                    const strokeDasharray = `${pct * circumference} ${circumference}`;
+                    const strokeDashoffset = -cumulativePercent * circumference;
+
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', '100');
+                    circle.setAttribute('cy', '100');
+                    circle.setAttribute('r', String(radius));
+                    circle.setAttribute('fill', 'transparent');
+                    circle.setAttribute('stroke', slice.color);
+                    circle.setAttribute('stroke-width', '26');
+                    circle.setAttribute('stroke-dasharray', strokeDasharray);
+                    circle.setAttribute('stroke-dashoffset', String(strokeDashoffset));
+                    circle.style.transition = 'stroke-dasharray 0.25s ease, stroke-dashoffset 0.25s ease';
+                    segmentsGroup.appendChild(circle);
+
+                    cumulativePercent += pct;
+                }
+
+                // Legend row
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between text-xs gap-2';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${slice.color};"></span>
+                        <span class="text-slate-600 font-medium truncate">${slice.label}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-bold text-slate-900">${formatRupiah(slice.value)}</span>
+                        <span class="text-[11px] text-slate-400 w-11 text-right">${displayPct}%</span>
+                    </div>
+                `;
+                legendContainer.appendChild(row);
+            });
+        }
+
+        function renderPaydayChecklist(m) {
+            document.getElementById('pocket-cash-total').textContent = formatRupiah(m.cashTotal);
+            document.getElementById('pocket-seabank-total').textContent = formatRupiah(m.totalSeabankLock);
+
+            const tasks = [
+                {
+                    id: 'cash_withdraw',
+                    title: `Tarik Tunai ${formatRupiah(m.cashTotal)} di ATM`,
+                    subtitle: 'Siapkan pecahan kecil untuk bensin, parkir, & amplop hang out'
+                },
+                {
+                    id: 'seabank_lock',
+                    title: `Kunci ${formatRupiah(m.totalSeabankLock)} di SeaBank`,
+                    subtitle: `Tabungan beku (${formatRupiah(m.frozenSavings)}) + servis & pajak (${formatRupiah(m.seabankExpenseTotal)})`
+                },
+                {
+                    id: 'family_pet',
+                    title: 'Salurkan Pos Orang Tua, Kucing & Rumah',
+                    subtitle: 'Amankan kewajiban keluarga & anabul sejak hari pertama'
+                },
+                {
+                    id: 'spay_daily',
+                    title: `Atur Saldo SPay & Jatah Makan (${formatRupiah(Math.max(0, m.mealBudget))})`,
+                    subtitle: `Batas aman makan harian sekitar ${formatRupiah(Math.max(0, m.dailyMeal))}/hari`
+                }
+            ];
+
+            const listEl = document.getElementById('checklist-items');
+            listEl.innerHTML = '';
+
+            let doneCount = 0;
+
+            tasks.forEach(task => {
+                const isChecked = Boolean(appState.checklist[task.id]);
+                if (isChecked) doneCount++;
+
+                const label = document.createElement('label');
+                label.className = `flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer select-none ${
+                    isChecked ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50/70 hover:bg-slate-100/80 border-slate-200'
+                }`;
+
+                label.innerHTML = `
+                    <input type="checkbox" ${isChecked ? 'checked' : ''} data-check-id="${task.id}"
+                        class="mt-0.5 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold ${isChecked ? 'line-through text-slate-400' : 'text-slate-800'}">${task.title}</div>
+                        <div class="text-[11px] ${isChecked ? 'text-slate-400' : 'text-slate-500'} mt-0.5">${task.subtitle}</div>
+                    </div>
+                `;
+
+                const checkbox = label.querySelector('input');
+                checkbox.addEventListener('change', (e) => {
+                    appState.checklist[task.id] = e.target.checked;
+                    saveCurrentState();
+                    renderPaydayChecklist(calculateMetrics());
+                });
+
+                listEl.appendChild(label);
+            });
+
+            const progressEl = document.getElementById('checklist-progress');
+            progressEl.textContent = `${doneCount}/${tasks.length} Selesai`;
+            progressEl.className = doneCount === tasks.length
+                ? 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800'
+                : 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700';
+        }
+
+        // =========================================================================
+        // 6. EVENT LISTENERS & INITIALIZATION
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Month selector
+            const monthSelect = document.getElementById('month-selector');
+            monthSelect.addEventListener('change', (e) => {
+                loadMonthState(e.target.value);
+                showToast(`Memuat anggaran ${monthSelect.options[monthSelect.selectedIndex].text}`);
+            });
+
+            // Income input
+            const incomeInput = document.getElementById('income-input');
+            incomeInput.addEventListener('input', (e) => {
+                appState.income = parseRupiahInput(e.target.value);
+                updateCalculatedUI();
+                saveCurrentState();
+            });
+            incomeInput.addEventListener('blur', (e) => {
+                e.target.value = formatNumberDots(appState.income);
+            });
+
+            // Quick income buttons
+            document.querySelectorAll('.quick-income-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const addVal = Number(btn.getAttribute('data-add-income')) || 0;
+                    appState.income += addVal;
+                    incomeInput.value = formatNumberDots(appState.income);
+                    updateCalculatedUI();
+                    saveCurrentState();
+                    showToast(`Pemasukan ditambah ${formatRupiah(addVal)}`);
+                });
+            });
+
+            document.getElementById('btn-base-income').addEventListener('click', () => {
+                appState.income = 3300000;
+                incomeInput.value = formatNumberDots(appState.income);
+                updateCalculatedUI();
+                saveCurrentState();
+                showToast('Gaji dikembalikan ke Rp3.300.000');
+            });
+
+            // Frozen savings controls
+            const frozenInput = document.getElementById('frozen-input');
+            const frozenSlider = document.getElementById('frozen-slider');
+
+            frozenSlider.addEventListener('input', (e) => {
+                appState.frozenSavings = Number(e.target.value);
+                frozenInput.value = formatNumberDots(appState.frozenSavings);
+                updateCalculatedUI();
+                saveCurrentState();
+            });
+
+            frozenInput.addEventListener('input', (e) => {
+                const val = parseRupiahInput(e.target.value);
+                appState.frozenSavings = val;
+                if (val > Number(frozenSlider.max)) frozenSlider.max = val;
+                frozenSlider.value = val;
+                updateCalculatedUI();
+                saveCurrentState();
+            });
+
+            frozenInput.addEventListener('blur', (e) => {
+                e.target.value = formatNumberDots(appState.frozenSavings);
+            });
+
+            // Reset button (with inline confirmation state)
+            const resetBtn = document.getElementById('btn-reset');
+            let resetConfirmTimeout = null;
+            resetBtn.addEventListener('click', () => {
+                if (resetBtn.dataset.confirming === 'true') {
+                    clearTimeout(resetConfirmTimeout);
+                    resetBtn.dataset.confirming = 'false';
+                    resetBtn.innerHTML = `
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 1018.36 5.64L20 7M4 17l1.64 1.36"/></svg>
+                        <span class="hidden sm:inline">Reset</span>
+                    `;
+                    resetBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+                    appState = getDefaultState();
+                    saveCurrentState();
+                    renderAll();
+                    showToast('Anggaran bulan ini di-reset ke default');
+                } else {
+                    resetBtn.dataset.confirming = 'true';
+                    resetBtn.textContent = 'Klik lagi untuk Reset';
+                    resetBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
+                    resetConfirmTimeout = setTimeout(() => {
+                        resetBtn.dataset.confirming = 'false';
+                        resetBtn.innerHTML = `
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 1018.36 5.64L20 7M4 17l1.64 1.36"/></svg>
+                            <span class="hidden sm:inline">Reset</span>
+                        `;
+                        resetBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+                    }, 3000);
+                }
+            });
+
+            // Export CSV
+            document.getElementById('btn-export-csv').addEventListener('click', () => {
+                const m = calculateMetrics();
+                const monthLabel = monthSelect.options[monthSelect.selectedIndex].text;
+                const rows = [
+                    ['Laporan Anggaran Bulanan - Mas Widan', monthLabel],
+                    [],
+                    ['Kategori', 'Nama Pos', 'Kantong Dana', 'Nominal (Rp)'],
+                    ['Pemasukan', 'Gaji / Pemasukan Bulanan', 'Rekening Utama', m.income]
+                ];
+
+                appState.categories.forEach(cat => {
+                    cat.fields.forEach(f => {
+                        const pocketName = f.pocket === 'cash' ? 'Tunai' : f.pocket === 'seabank' ? 'SeaBank' : 'ShopeePay/Transfer';
+                        rows.push([cat.label, f.label, pocketName, f.value]);
+                    });
+                });
+
+                rows.push(['Tabungan', 'Tabungan Beku', 'SeaBank', m.frozenSavings]);
+                rows.push([]);
+                rows.push(['Ringkasan', 'Total Pengeluaran & Pos Rutin', '', m.totalExpenses]);
+                rows.push(['Ringkasan', 'Surplus Awal', '', m.initialSurplus]);
+                rows.push(['Ringkasan', 'Sisa Uang Makan & Harian (30 Hari)', '', m.mealBudget]);
+                rows.push(['Ringkasan', 'Estimasi Makan per Hari', '', m.dailyMeal]);
+                rows.push(['Ringkasan', 'Total Tarik Tunai Hari Gajian', 'Tunai', m.cashTotal]);
+                rows.push(['Ringkasan', 'Total Kunci di SeaBank Hari Gajian', 'SeaBank', m.totalSeabankLock]);
+
+                const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement('a');
+                link.setAttribute('href', encodedUri);
+                link.setAttribute('download', `Anggaran_Widan_${currentMonth}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast('File CSV berhasil diunduh!');
+            });
+
+            // Add Item Modal Controls
+            const modal = document.getElementById('add-item-modal');
+            const openModal = () => {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.getElementById('new-item-label').focus();
+            };
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.getElementById('add-item-form').reset();
+            };
+
+            document.getElementById('btn-open-add-modal').addEventListener('click', openModal);
+            document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+            document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+
+            document.getElementById('add-item-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const catKey = document.getElementById('new-item-category').value;
+                const label = document.getElementById('new-item-label').value.trim();
+                const val = Number(document.getElementById('new-item-value').value) || 0;
+                const pocket = document.getElementById('new-item-pocket').value;
+
+                if (!label) return;
+
+                const targetCat = appState.categories.find(c => c.key === catKey);
+                if (targetCat) {
+                    targetCat.open = true;
+                    targetCat.fields.push({
+                        key: 'custom_' + Date.now(),
+                        label,
+                        value: val,
+                        min: 0,
+                        max: Math.max(1000000, val * 2),
+                        step: 10000,
+                        pocket,
+                        custom: true
+                    });
+                    saveCurrentState();
+                    renderCategories();
+                    updateCalculatedUI();
+                    closeModal();
+                    showToast(`Pos "${label}" ditambahkan`);
+                }
+            });
+
+            // Initialize default month
+            loadMonthState(monthSelect.value);
+        });
+    </script>
+</body>
+</html>
