@@ -251,6 +251,14 @@
                     </select>
                 </div>
 
+                <button id="btn-pull-sheets" type="button" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow-sm transition cursor-pointer" title="Ambil data terbaru dari Google Sheets">
+                    <span>Tarik Sheets</span>
+                </button>
+
+                <button id="btn-push-sheets" type="button" class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow-sm transition cursor-pointer" title="Simpan data bulan ini ke Google Sheets">
+                    <span>Simpan Sheets</span>
+                </button>
+
                 <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
                     <span>Export CSV</span>
@@ -266,6 +274,24 @@
 
     <!-- Main Container -->
     <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+        <!-- Google Sheets Sync Bar -->
+        <section class="glass-card rounded-2xl border border-slate-200/90 shadow-sm px-4 sm:px-5 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Sinkronisasi Google Sheets</span>
+                    <span id="sheets-sync-status" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Lokal (localStorage)</span>
+                </div>
+                <input type="url" id="sheets-webapp-url" placeholder="Tempel URL Web App Google Apps Script di sini (https://script.google.com/macros/s/.../exec)"
+                    class="w-full px-3 py-1.5 text-xs bg-white/90 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                    <input type="checkbox" id="sheets-auto-sync" checked class="w-4 h-4 rounded accent-blue-600 cursor-pointer">
+                    <span>Auto-simpan ke Sheets</span>
+                </label>
+            </div>
+        </section>
 
         <!-- HERO SECTION: Pemasukan & Ringkasan Real-Time -->
         <section class="glass-card rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
@@ -488,6 +514,11 @@
 
     <script>
         const STORAGE_PREFIX = 'widan_budget_v1_';
+        const SHEETS_URL_KEY = 'widan_sheets_webapp_url_v1';
+        const SHEETS_AUTO_KEY = 'widan_sheets_auto_sync_v1';
+        const DEFAULT_SHEETS_WEBAPP_URL = '';
+
+        let sheetsSyncTimer = null;
 
         function getDefaultState() {
             return {
@@ -571,19 +602,122 @@
             }, 2200);
         }
 
+        function getSheetsUrl() {
+            const input = document.getElementById('sheets-webapp-url');
+            const val = input ? input.value.trim() : '';
+            return val || DEFAULT_SHEETS_WEBAPP_URL;
+        }
+
+        function isAutoSyncEnabled() {
+            const cb = document.getElementById('sheets-auto-sync');
+            return cb ? Boolean(cb.checked) : true;
+        }
+
+        function setSheetsStatus(text, tone = 'neutral') {
+            const el = document.getElementById('sheets-sync-status');
+            if (!el) return;
+            el.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full ';
+            if (tone === 'ok') {
+                el.className += 'bg-emerald-100 text-emerald-800';
+            } else if (tone === 'warn') {
+                el.className += 'bg-amber-100 text-amber-800';
+            } else if (tone === 'err') {
+                el.className += 'bg-rose-100 text-rose-800';
+            } else {
+                el.className += 'bg-slate-100 text-slate-600';
+            }
+            el.textContent = text;
+        }
+
+        function normalizeState(parsed) {
+            const def = getDefaultState();
+            return {
+                income: typeof parsed.income === 'number' ? parsed.income : def.income,
+                frozenSavings: typeof parsed.frozenSavings === 'number' ? parsed.frozenSavings : def.frozenSavings,
+                categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : def.categories,
+                checklist: Object.assign({}, def.checklist, parsed.checklist || {})
+            };
+        }
+
+        function saveToLocalOnly(monthKey, stateObj) {
+            try {
+                localStorage.setItem(STORAGE_PREFIX + monthKey, JSON.stringify(stateObj));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        async function pushMonthToSheets(monthKey = currentMonth, stateObj = appState, silent = false) {
+            const url = getSheetsUrl();
+            if (!url) {
+                if (!silent) showToast('Isi URL Web App Google Sheets dulu');
+                setSheetsStatus('URL Sheets belum diisi', 'neutral');
+                return;
+            }
+
+            setSheetsStatus('Menyimpan ke Sheets...', 'warn');
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ month: monthKey, state: stateObj })
+                });
+                setSheetsStatus(`Tersimpan ke Sheets (${monthKey})`, 'ok');
+                if (!silent) showToast('Data tersimpan ke Google Sheets');
+            } catch (e) {
+                console.error('Gagal kirim ke Sheets:', e);
+                setSheetsStatus('Gagal terhubung ke Sheets', 'err');
+                if (!silent) showToast('Gagal sinkron ke Google Sheets');
+            }
+        }
+
+        async function pullMonthFromSheets(monthKey = currentMonth, silent = false) {
+            const url = getSheetsUrl();
+            if (!url) {
+                if (!silent) showToast('Isi URL Web App Google Sheets dulu');
+                return;
+            }
+
+            setSheetsStatus('Menarik dari Sheets...', 'warn');
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(`${url}${sep}month=${encodeURIComponent(monthKey)}&_t=${Date.now()}`);
+                const data = await res.json();
+                if (data && data.ok && data.record && data.record.state) {
+                    appState = normalizeState(data.record.state);
+                    saveToLocalOnly(monthKey, appState);
+                    renderAll();
+                    setSheetsStatus(`Sinkron dengan Sheets (${monthKey})`, 'ok');
+                    if (!silent) showToast('Data ditarik dari Google Sheets');
+                } else {
+                    setSheetsStatus(`Belum ada data di Sheets (${monthKey})`, 'neutral');
+                    if (!silent) showToast('Belum ada data bulan ini di Sheets');
+                }
+            } catch (e) {
+                console.error('Gagal tarik dari Sheets:', e);
+                setSheetsStatus('Gagal tarik dari Sheets', 'err');
+                if (!silent) showToast('Gagal menarik data dari Google Sheets');
+            }
+        }
+
+        function scheduleSheetsSync() {
+            if (!getSheetsUrl() || !isAutoSyncEnabled()) return;
+            setSheetsStatus('Menunggu simpan Sheets...', 'warn');
+            if (sheetsSyncTimer) clearTimeout(sheetsSyncTimer);
+            const snapshotMonth = currentMonth;
+            const snapshotState = JSON.parse(JSON.stringify(appState));
+            sheetsSyncTimer = setTimeout(() => {
+                pushMonthToSheets(snapshotMonth, snapshotState, true);
+            }, 900);
+        }
+
         function loadMonthState(monthKey) {
             currentMonth = monthKey;
             try {
                 const raw = localStorage.getItem(STORAGE_PREFIX + monthKey);
                 if (raw) {
-                    const parsed = JSON.parse(raw);
-                    const def = getDefaultState();
-                    appState = {
-                        income: typeof parsed.income === 'number' ? parsed.income : def.income,
-                        frozenSavings: typeof parsed.frozenSavings === 'number' ? parsed.frozenSavings : def.frozenSavings,
-                        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : def.categories,
-                        checklist: Object.assign({}, def.checklist, parsed.checklist || {})
-                    };
+                    appState = normalizeState(JSON.parse(raw));
                 } else {
                     appState = getDefaultState();
                 }
@@ -592,14 +726,14 @@
                 appState = getDefaultState();
             }
             renderAll();
+            if (getSheetsUrl()) {
+                pullMonthFromSheets(monthKey, true);
+            }
         }
 
         function saveCurrentState() {
-            try {
-                localStorage.setItem(STORAGE_PREFIX + currentMonth, JSON.stringify(appState));
-            } catch (e) {
-                console.error('Gagal menyimpan ke localStorage:', e);
-            }
+            saveToLocalOnly(currentMonth, appState);
+            scheduleSheetsSync();
         }
 
         function calculateSummary() {
@@ -980,6 +1114,36 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            const sheetsUrlInput = document.getElementById('sheets-webapp-url');
+            const sheetsAutoCb = document.getElementById('sheets-auto-sync');
+
+            if (sheetsUrlInput) {
+                const savedUrl = localStorage.getItem(SHEETS_URL_KEY) || DEFAULT_SHEETS_WEBAPP_URL;
+                sheetsUrlInput.value = savedUrl;
+                sheetsUrlInput.addEventListener('change', () => {
+                    localStorage.setItem(SHEETS_URL_KEY, sheetsUrlInput.value.trim());
+                    if (sheetsUrlInput.value.trim()) {
+                        setSheetsStatus('URL Sheets tersimpan', 'ok');
+                        pullMonthFromSheets(currentMonth, true);
+                    } else {
+                        setSheetsStatus('Lokal (localStorage)', 'neutral');
+                    }
+                });
+            }
+
+            if (sheetsAutoCb) {
+                const savedAuto = localStorage.getItem(SHEETS_AUTO_KEY);
+                if (savedAuto !== null) sheetsAutoCb.checked = savedAuto === 'true';
+                sheetsAutoCb.addEventListener('change', () => {
+                    localStorage.setItem(SHEETS_AUTO_KEY, String(sheetsAutoCb.checked));
+                });
+            }
+
+            const btnPull = document.getElementById('btn-pull-sheets');
+            const btnPush = document.getElementById('btn-push-sheets');
+            if (btnPull) btnPull.addEventListener('click', () => pullMonthFromSheets(currentMonth, false));
+            if (btnPush) btnPush.addEventListener('click', () => pushMonthToSheets(currentMonth, appState, false));
+
             const monthSelect = document.getElementById('month-selector');
             if (monthSelect) {
                 monthSelect.addEventListener('change', (e) => loadMonthState(e.target.value));
